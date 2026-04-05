@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KaloriAI — Yemeğini Fotoğrafla, AI Hesaplasın</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1a9e5c;
+    --green-light: #e8f7ef;
+    --green-mid: #4dbb80;
+    --dark: #0f1a14;
+    --text: #1a2e20;
+    --muted: #6b8a73;
+    --border: rgba(26,158,92,0.15);
+    --white: #ffffff;
+    --surface: #f7faf8;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--green);
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--dark); }
+
+  nav a {
+    font-size: 14px;
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  nav a:hover { color: var(--green); }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 64px 24px 48px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--green-light);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    letter-spacing: 0.3px;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 6vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    color: var(--dark);
+    margin-bottom: 16px;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--green);
+  }
+
+  .hero p {
+    font-size: 17px;
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 420px;
+    margin: 0 auto 32px;
+  }
+
+  /* MAIN CARD */
+  .main-card {
+    background: var(--white);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    max-width: 480px;
+    margin: 0 auto 48px;
+    overflow: hidden;
+    box-shadow: 0 4px 40px rgba(26,158,92,0.08);
+  }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    padding: 40px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.2s;
+    position: relative;
+  }
+
+  .upload-zone:hover { background: var(--green-light); }
+
+  .upload-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon-wrap {
+    width: 72px;
+    height: 72px;
+    background: var(--green-light);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  .upload-zone:hover .upload-icon-wrap {
+    background: var(--green);
+    transform: scale(1.05);
+  }
+
+  .upload-zone:hover .upload-icon-wrap svg { stroke: white; }
+
+  .upload-icon-wrap svg {
+    width: 28px;
+    height: 28px;
+    stroke: var(--green);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.2s;
+  }
+
+  .upload-zone h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 6px;
+  }
+
+  .upload-zone p {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .upload-or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 32px;
+    margin: -8px 0 0;
+  }
+
+  .upload-or hr {
+    flex: 1;
+    border: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .upload-or span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* PREVIEW */
+  #preview-section { display: none; }
+
+  .preview-img-wrap {
+    position: relative;
+    margin: 24px 32px 0;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  #preview-img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .analyze-btn {
+    display: block;
+    width: calc(100% - 64px);
+    margin: 16px 32px 24px;
+    padding: 16px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.2px;
+  }
+
+  .analyze-btn:hover { background: #158a4d; }
+  .analyze-btn:active { transform: scale(0.98); }
+  .analyze-btn:disabled { background: var(--muted); cursor: not-allowed; }
+
+  /* LOADING */
+  #loading-section { display: none; padding: 48px 32px; text-align: center; }
+
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--green-light);
+    border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 20px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--dark);
+    margin-bottom: 6px;
+  }
+
+  .loading-sub { font-size: 13px; color: var(--muted); }
+
+  /* RESULT */
+  #result-section { display: none; }
+
+  .result-header {
+    background: var(--green);
+    padding: 24px 32px;
+    color: white;
+  }
+
+  .result-header .food-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .result-header .calorie-big {
+    font-size: 48px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .result-header .calorie-label {
+    font-size: 14px;
+    opacity: 0.8;
+  }
+
+  .result-free {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .result-row .label { font-size: 14px; color: var(--muted); }
+  .result-row .value { font-size: 15px; font-weight: 500; color: var(--dark); }
+  .result-row .value.green { color: var(--green); font-weight: 600; }
+
+  /* PAYWALL */
+  .paywall-section {
+    padding: 24px 32px 32px;
+    position: relative;
+  }
+
+  .blur-rows {
+    filter: blur(5px);
+    user-select: none;
+    pointer-events: none;
+    margin-bottom: 16px;
+  }
+
+  .paywall-card {
+    background: var(--dark);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    margin-top: -8px;
+  }
+
+  .paywall-card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 8px;
+  }
+
+  .paywall-card p {
+    font-size: 13px;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  .paywall-price {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .price-option {
+    flex: 1;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: var(--radius-sm);
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .price-option:hover { border-color: var(--green-mid); background: rgba(26,158,92,0.1); }
+
+  .price-option.selected {
+    border-color: var(--green);
+    background: rgba(26,158,92,0.15);
+  }
+
+  .price-option .price {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+  }
+
+  .price-option .period {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 2px;
+  }
+
+  .price-option .save-badge {
+    font-size: 10px;
+    background: var(--green);
+    color: white;
+    padding: 2px 7px;
+    border-radius: 100px;
+    display: inline-block;
+    margin-top: 4px;
+  }
+
+  .cta-btn {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    margin-bottom: 10px;
+  }
+
+  .cta-btn:hover { background: #158a4d; }
+  .cta-btn:active { transform: scale(0.98); }
+
+  .paywall-disclaimer {
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    text-align: center;
+  }
+
+  /* TRY AGAIN */
+  .try-again-btn {
+    display: block;
+    width: calc(100% - 64px);
+    margin: 0 32px 24px;
+    padding: 12px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .try-again-btn:hover { background: var(--surface); color: var(--text); }
+
+  /* FEATURES */
+  .features {
+    max-width: 480px;
+    margin: 0 auto 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .feature-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .feature-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--green-light);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+
+  .feature-icon svg {
+    width: 18px;
+    height: 18px;
+    stroke: var(--green);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .feature-card h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 4px;
+  }
+
+  .feature-card p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  /* SUCCESS MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,26,20,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--white);
+    border-radius: 24px;
+    padding: 40px 32px;
+    text-align: center;
+    max-width: 360px;
+    width: 100%;
+    animation: pop 0.3s ease;
+  }
+
+  @keyframes pop {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .modal-icon {
+    width: 64px;
+    height: 64px;
+    background: var(--green-light);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+  }
+
+  .modal-icon svg {
+    width: 32px;
+    height: 32px;
+    stroke: var(--green);
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .modal h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--dark);
+    margin-bottom: 8px;
+  }
+
+  .modal p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  .modal-close {
+    width: 100%;
+    padding: 14px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  @media (max-width: 480px) {
+    nav { padding: 16px 20px; }
+    .hero { padding: 40px 20px 32px; }
+    .upload-zone { padding: 32px 24px; }
+    .result-header, .result-free, .paywall-section { padding-left: 24px; padding-right: 24px; }
+    .analyze-btn, .try-again-btn { width: calc(100% - 48px); margin-left: 24px; margin-right: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Kalori<span>AI</span></div>
+  <a href="#">Giriş Yap</a>
+</nav>
+
+<section class="hero">
+  <div class="badge">Yapay Zeka Destekli</div>
+  <h1>Yemeğini fotoğrafla,<br><em>anında hesaplasın</em></h1>
+  <p>Tabağının fotoğrafını çek — AI saniyeler içinde kalori ve besin değerlerini hesaplasın.</p>
+</section>
+
+<div class="main-card">
+
+  <!-- UPLOAD -->
+  <div class="upload-zone" id="upload-zone">
+    <input type="file" id="file-input" accept="image/*" capture="environment">
+    <div class="upload-icon-wrap">
+      <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </div>
+    <h3>Yemek fotoğrafı yükle</h3>
+    <p>Tıkla veya fotoğraf çek</p>
+  </div>
+
+  <!-- PREVIEW -->
+  <div id="preview-section">
+    <div class="preview-img-wrap">
+      <img id="preview-img" src="" alt="Yemek fotoğrafı">
+    </div>
+    <button class="analyze-btn" id="analyze-btn">Analiz Et</button>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loading-section">
+    <div class="spinner"></div>
+    <div class="loading-text">Yemeğin analiz ediliyor...</div>
+    <div class="loading-sub">AI besin değerlerini hesaplıyor</div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result-section">
+    <div class="result-header">
+      <div class="food-name" id="food-name">Tavuk Salata</div>
+      <div class="calorie-big" id="calorie-value">320</div>
+      <div class="calorie-label">kalori (kcal)</div>
+    </div>
+
+    <div class="result-free">
+      <div class="result-row">
+        <span class="label">Tahmin edilen yemek</span>
+        <span class="value green" id="result-food-name">Tavuk Salata</span>
+      </div>
+      <div class="result-row">
+        <span class="label">Kalori</span>
+        <span class="value green" id="result-calories">320 kcal</span>
+      </div>
+      <div class="result-row">
+        <span class="label">Porsiyon</span>
+        <span class="value" id="result-serving">1 tabak (~280g)</span>
+      </div>
+    </div>
+
+    <div class="paywall-section">
+      <div class="blur-rows">
+        <div class="result-row">
+          <span class="label">Protein</span>
+          <span class="value">28g</span>
+        </div>
+        <div class="result-row">
+          <span class="label">Karbonhidrat</span>
+          <span class="value">12g</span>
+        </div>
+        <div class="result-row">
+          <span class="label">Yağ</span>
+          <span class="value">14g</span>
+        </div>
+        <div class="result-row">
+          <span class="label">Lif</span>
+          <span class="value">4g</span>
+        </div>
+        <div class="result-row">
+          <span class="label">Günlük hedef</span>
+          <span class="value">%16</span>
+        </div>
+      </div>
+
+      <div class="paywall-card">
+        <h3>Tüm detayları gör</h3>
+        <p>Protein, karbonhidrat, yağ ve günlük besin hedeflerini takip et</p>
+
+        <div class="paywall-price">
+          <div class="price-option" id="plan-weekly" onclick="selectPlan('weekly')">
+            <div class="price">$2.49</div>
+            <div class="period">/ hafta</div>
+          </div>
+          <div class="price-option selected" id="plan-yearly" onclick="selectPlan('yearly')">
+            <div class="price">$29.99</div>
+            <div class="period">/ yıl</div>
+            <div class="save-badge">%75 indirim</div>
+          </div>
+        </div>
+
+        <button class="cta-btn" onclick="handlePurchase()">Hemen Başla</button>
+        <div class="paywall-disclaimer">İstediğin zaman iptal edebilirsin</div>
+      </div>
+    </div>
+
+    <button class="try-again-btn" onclick="resetApp()">Başka bir yemek analiz et</button>
+  </div>
+
+</div>
+
+<!-- FEATURES -->
+<div class="features">
+  <div class="feature-card">
+    <div class="feature-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    </div>
+    <h4>Anlık analiz</h4>
+    <p>Saniyeler içinde sonuç. Kilo saymana gerek yok.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+    <h4>Günlük takip</h4>
+    <p>Günlük kalori ve makro hedeflerini takip et.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">
+      <svg viewBox="0 0 24 24"><path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/><path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z"/><path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z"/><path d="M14 14.5c0-.83.67-1.5 1.5-1.5h5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-5c-.83 0-1.5-.67-1.5-1.5z"/><path d="M15.5 19H14v1.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5-.67-1.5-1.5-1.5z"/><path d="M10 9.5C10 8.67 9.33 8 8.5 8h-5C2.67 8 2 8.67 2 9.5S2.67 11 3.5 11h5c.83 0 1.5-.67 1.5-1.5z"/><path d="M8.5 5H10V3.5C10 2.67 9.33 2 8.5 2S7 2.67 7 3.5 7.67 5 8.5 5z"/></svg>
+    </div>
+    <h4>1000+ yemek</h4>
+    <p>Türk mutfağı dahil geniş veritabanı.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <h4>Gizlilik</h4>
+    <p>Fotoğrafların asla saklanmaz veya paylaşılmaz.</p>
+  </div>
+</div>
+
+<footer>
+  © 2025 KaloriAI · <a href="#" style="color: var(--muted);">Gizlilik</a> · <a href="#" style="color: var(--muted);">Kullanım Şartları</a>
+</footer>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-icon">
+      <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <h2>Premium aktif!</h2>
+    <p>Artık tüm besin değerlerine, günlük takip özelliğine ve sınırsız analize erişebilirsin.</p>
+    <button class="modal-close" onclick="closeModal()">Harika, başlayalım!</button>
+  </div>
+</div>
+
+<script>
+  const FOODS = [
+    { name: "Tavuk Izgara", calories: 285, serving: "1 porsiyon (~200g)" },
+    { name: "Mercimek Çorbası", calories: 180, serving: "1 kase (~300ml)" },
+    { name: "Karnıyarık", calories: 420, serving: "1 porsiyon (~250g)" },
+    { name: "Çoban Salatası", calories: 95, serving: "1 tabak (~200g)" },
+    { name: "Döner (Dürüm)", calories: 520, serving: "1 adet (~280g)" },
+    { name: "Yoğurt", calories: 110, serving: "1 kase (~200g)" },
+    { name: "Pilav", calories: 340, serving: "1 porsiyon (~180g)" },
+    { name: "Köfte", calories: 380, serving: "4 adet (~160g)" },
+    { name: "Menemen", calories: 260, serving: "1 porsiyon (~220g)" },
+    { name: "Börek (Peynirli)", calories: 310, serving: "2 dilim (~150g)" },
+  ];
+
+  let selectedPlan = 'yearly';
+
+  const fileInput = document.getElementById('file-input');
+  const uploadZone = document.getElementById('upload-zone');
+  const previewSection = document.getElementById('preview-section');
+  const previewImg = document.getElementById('preview-img');
+  const analyzeBtn = document.getElementById('analyze-btn');
+  const loadingSection = document.getElementById('loading-section');
+  const resultSection = document.getElementById('result-section');
+
+  fileInput.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      previewImg.src = ev.target.result;
+      uploadZone.style.display = 'none';
+      previewSection.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  analyzeBtn.addEventListener('click', function() {
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = 'Analiz ediliyor...';
+    previewSection.style.display = 'none';
+    loadingSection.style.display = 'block';
+
+    const messages = [
+      'Yemeğin tanınıyor...',
+      'Besin değerleri hesaplanıyor...',
+      'Porsiyon analiz ediliyor...',
+      'Sonuçlar hazırlanıyor...'
+    ];
+    let i = 0;
+    const sub = document.querySelector('.loading-sub');
+    const interval = setInterval(() => {
+      i = (i + 1) % messages.length;
+      sub.textContent = messages[i];
+    }, 700);
+
+    setTimeout(() => {
+      clearInterval(interval);
+      const food = FOODS[Math.floor(Math.random() * FOODS.length)];
+      document.getElementById('food-name').textContent = food.name;
+      document.getElementById('calorie-value').textContent = food.calories;
+      document.getElementById('result-food-name').textContent = food.name;
+      document.getElementById('result-calories').textContent = food.calories + ' kcal';
+      document.getElementById('result-serving').textContent = food.serving;
+
+      loadingSection.style.display = 'none';
+      resultSection.style.display = 'block';
+    }, 2800);
+  });
+
+  function selectPlan(plan) {
+    selectedPlan = plan;
+    document.getElementById('plan-weekly').classList.toggle('selected', plan === 'weekly');
+    document.getElementById('plan-yearly').classList.toggle('selected', plan === 'yearly');
+  }
+
+  function handlePurchase() {
+    document.getElementById('modal').classList.add('active');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('active');
+  }
+
+  function resetApp() {
+    uploadZone.style.display = 'block';
+    previewSection.style.display = 'none';
+    loadingSection.style.display = 'none';
+    resultSection.style.display = 'none';
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = 'Analiz Et';
+    fileInput.value = '';
+    previewImg.src = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>
